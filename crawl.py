@@ -1,5 +1,14 @@
+from typing import TypedDict
 from urllib.parse import urlsplit, urljoin
 from bs4 import BeautifulSoup, Tag
+
+
+class PageData(TypedDict):
+    url: str
+    heading: str
+    first_paragraph: str
+    outgoing_links: list[str]
+    image_urls: list[str]
 
 
 def normalize_url(url: str) -> str:
@@ -60,3 +69,15 @@ def get_images_from_html(html: str, base_url: str) -> list[str]:
             image_urls.append(urljoin(base_url, link))
 
     return image_urls
+
+
+def extract_page_data(html: str, page_url: str) -> dict[str, str]:
+    """Returns a dictionary with keys `url`, `heading`, `first_paragraph`, `outgoing_links`, `image_urls`."""
+    page_data: PageData = {
+        "url": page_url,
+        "heading": get_heading_from_html(html),
+        "first_paragraph": get_first_paragraph_from_html(html),
+        "outgoing_links": get_urls_from_html(html, page_url),
+        "image_urls": get_images_from_html(html, page_url),
+    }
+    return page_data
