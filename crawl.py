@@ -102,3 +102,48 @@ def get_html(url: str) -> str:
         raise Exception(f"got non-HTML response: {resp.headers.get('Content-Type')}")
 
     return resp.text
+
+
+def safe_get_html(url: str) -> str | None:
+    try:
+        return get_html(url)
+    except Exception as e:
+        print(f"{e}")
+        return None
+
+
+def crawl_page(
+    base_url: str, current_url: str | None = None, page_data: dict[str, PageData] = None
+) -> dict[str, PageData]:
+    """Uses recursion to traverse a website.
+    - `base_url`: the root URL of the website to crawl.
+    - `current_url`: the current URL being crawled.
+    - `page_data`: dictionary that stores all the rich data extracted from each page, keyed by normalized URL."""
+
+    if current_url is None:
+        current_url = base_url
+    if page_data is None:
+        page_data = {}
+
+    base_url_obj = urlsplit(current_url)
+    current_url_obj = urlsplit(current_url)
+    if current_url_obj.netloc != base_url_obj.netloc:
+        return page_data
+
+    normalized_url = normalize_url(current_url)
+    if normalized_url in page_data:
+        return page_data
+
+    print(f"crawling {current_url}")
+    html = safe_get_html(current_url)
+    if html is None:
+        return page_data
+
+    page_info = extract_page_data(html, current_url)
+    page_data[normalized_url] = page_info
+
+    next_urls = get_urls_from_html(html, current_url)
+    for next_url in next_urls:
+        page_data = crawl_page(base_url, next_url, page_data)
+
+    return page_data
