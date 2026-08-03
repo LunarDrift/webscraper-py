@@ -1,3 +1,4 @@
+import requests
 from typing import TypedDict
 from urllib.parse import urlsplit, urljoin
 from bs4 import BeautifulSoup, Tag
@@ -81,3 +82,23 @@ def extract_page_data(html: str, page_url: str) -> dict[str, str]:
         "image_urls": get_images_from_html(html, page_url),
     }
     return page_data
+
+
+def get_html(url: str) -> str:
+    """Returns the `url`'s HTML. Raises errors if:
+    - HTTP status code is error-level (400+)
+    - Response content-type header is not `text/html`
+    - Any other possible errors
+    """
+    try:
+        resp = requests.get(url, headers={"User-Agent": "BootCrawler/1.0"})
+    except Exception as e:
+        raise Exception(f"network error while fetching {url}: {e}")
+
+    if resp.status_code > 399:
+        raise Exception(f"bad Status Code: {resp.status_code} {resp.reason}")
+
+    if "text/html" not in resp.headers.get("Content-Type"):
+        raise Exception(f"got non-HTML response: {resp.headers.get('Content-Type')}")
+
+    return resp.text
